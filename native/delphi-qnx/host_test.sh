@@ -3,8 +3,12 @@
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OUT=${OUT:-/tmp/reject_guard_host}
+# ipod_hook.c braucht dcc_target.h (Adressen des Ziels) / ipod_hook.c needs dcc_target.h (addresses of the target)
+TARGET=${TARGET:-"$HERE/../../targets/MST2_EU_VW_P0879D.json"}
+mkdir -p "$OUT.inc"
+node "$HERE/../../tools/target-header.cjs" "$TARGET" "$OUT.inc/dcc_target.h"
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
-  -I"$HERE/include" -I"$HERE/../rgi/include" -o "$OUT" "$HERE/test/reject_guard_host.c" "$HERE/../rgi/src/dcc_identify.c" "$HERE/../rgi/src/dcc_rgi.c" "$HERE/../rgi/src/dcc_log.c" "$HERE/../rgi/src/dcc_route.c"
+  -I"$HERE/include" -I"$OUT.inc" -I"$HERE/../rgi/include" -o "$OUT" "$HERE/test/reject_guard_host.c" "$HERE/../rgi/src/dcc_identify.c" "$HERE/../rgi/src/dcc_rgi.c" "$HERE/../rgi/src/dcc_log.c" "$HERE/../rgi/src/dcc_route.c"
 "$OUT"
 ${CLANG:-clang} -std=gnu99 -O1 -ffreestanding -nostdlib -static -fno-stack-protector -fno-builtin -Wall -Wextra -Werror \
   -I"$HERE/include" -I"$HERE/../rgi/include" -o "$OUT.start" "$HERE/test/rgi_start_host.c"

@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "id": "MST2_EU_VW_K0642D_STD2Nav_EU_VW",
+  "platform": "MST2",
+  "vendor": "DELPHI",
+  "region": "EU",
+  "release": "MST2_EU_VW_K0642D",
+  "variant": "STD2Nav_EU_VW",
+  "muVersion": "0764",
+  "cluster": {
+    "suitable": {
+      "name": "Active Info Display, 1st generation (AID 1)",
+      "diagonalInch": 12.3,
+      "panelPixels": "1440x540",
+      "fitted": "start of production 2016 to calendar week 47/2018"
+    },
+    "notSuitableParts": [
+      "3G0 920 790 E (intermediate model from 2020, between AID 1 and AID 2; statement of the project owner)"
+    ],
+    "notSuitable": {
+      "name": "Active Info Display, 2nd generation (AID 2, Digital Cockpit Pro)",
+      "diagonalInch": 10.25,
+      "panelPixels": "1280x480",
+      "fitted": "from calendar week 48/2018 (model year 2019) and facelift from 2020"
+    },
+    "note": "Statement of the project owner; not derivable from the firmware. The map window of 1010x376 px is confirmed by the project owner for the cluster; the size information 244x91 mm is taken over from the original and not verified for AID 1 in a vehicle."
+  },
+  "hardware": {
+    "radio": {
+      "partNumber": "3Q0 035 864",
+      "indexLetters": [
+        "(none)",
+        "A"
+      ],
+      "description": "Delphi MST2 navigation radio, software stage MST2_EU_VW_K0642D (MU 0764)"
+    },
+    "cluster": {
+      "partNumber": "5NA 920 791",
+      "indexLetters": [
+        "(none)",
+        "A",
+        "B"
+      ],
+      "description": "Active Info Display, 1st generation (AID 1)"
+    },
+    "note": "Part numbers are not derivable from the firmware and not checked by the installer. Which radio index letters shipped with K0642D is an assumption (Tiguan II from 2016); not verified."
+  },
+  "sourceArchiveSHA256": null,
+  "extbinAppsSHA256": "35a470f73cc25ea234fa6a4393253705c4ffe2d88d91fd5a611ac26cef80014b",
+  "requiredEntries": [
+    {
+      "path": "extbin/apps.tmp/lib/ipod-drvr-iap2.so",
+      "bytes": 731311,
+      "sha256": "61bd892e2eb2aac9adc1835ccd0ba367b848285cbf9422ce57fe522beef47707"
+    },
+    {
+      "path": "extbin/apps.tmp/lib/libiap2client.so",
+      "bytes": 18605,
+      "sha256": "1ed671adc47528802ff1425b3ecf91e39c15f9b54097b7939a90554283c1b487"
+    },
+    {
+      "path": "extbin/apps.tmp/lib/libAirPlay.so",
+      "bytes": 160384,
+      "sha256": "ff1f00e43394c451c8578e4f7e237d0a58ebe9916a8d7b3e25e6132ff8392791"
+    },
+    {
+      "path": "extbin/apps.tmp/lib/libAirPlaySupport.so",
+      "bytes": 671036,
+      "sha256": "464877138ba69efe1e4c0818bcdf508717a8c07d5b8d022abad2d094f0acea82"
+    },
+    {
+      "path": "extbin/apps.tmp/jar/dsiifc.jar",
+      "bytes": 1147576,
+      "sha256": "33e6bf869d411f6c6ab2dec48d00279753ae81cbdbe83d60aabe8e291ba4149d"
+    },
+    {
+      "path": "extbin/apps.tmp/cfg/iap2.cfg",
+      "bytes": 5673,
+      "sha256": "2edb2e43697b9116610d7af0aa4b45441c6960f0d2fe153a12d091410bb25c25"
+    },
+    {
+      "path": "extbin/apps.tmp/usr/bin/mm-ipod",
+      "bytes": 40269,
+      "sha256": "a74603be0b685e65dc126d802566a8a4e057791bf51ada2b38940a13966fe05f"
+    },
+    {
+      "path": "extbin/apps.tmp/bin/MediaHandler",
+      "bytes": 443319,
+      "sha256": "90f6260593c349d548087e6147d17e50e057992836e926d1f2ff8299473d244a"
+    },
+    {
+      "path": "extbin/apps.tmp/hmi/HMI/runHMI.sh",
+      "bytes": 12628,
+      "sha256": "5475556d71be9e1ce687dc0e88bad8b0dec27ae1b87ac897c9f29c5d9dc8f78f"
+    },
+    {
+      "path": "extbin/apps.tmp/hmi/HMI/config/bundles.properties",
+      "bytes": 8988,
+      "sha256": "905abe4e54fba68996e0782a843ca17330814ed704851f9db9d7a6b009bf8df0"
+    },
+    {
+      "path": "extbin/apps.tmp/bin/CarPlay",
+      "bytes": 579123,
+      "sha256": "8877532611b17a947a8e9a359614ee28e6e5113853f09bc10a5e53d12b64b99b"
+    },
+    {
+      "path": "extbin/apps.tmp/bin/ClusterServices",
+      "bytes": 690043,
+      "sha256": "8d31684da7c2949fa9cfa4da523145bc56351eae613f32e178590a84041dd415"
+    },
+    {
+      "path": "extbin/apps.tmp/bin/NavigationServer",
+      "bytes": 4652272,
+      "sha256": "fe4636c305e834a8a74fd84680ef62fe2ee7b9664d03bb972d67857f8121d833"
+    },
+    {
+      "path": "extbin/apps.tmp/bin/Most",
+      "bytes": 1410911,
+      "sha256": "bfc1340233edc8954dbe2e6c43940229633b41388143687d55108aadf1483ee8"
+    }
+  ],
+  "systemImages": {
+    "stdf": {
+      "archivePath": "STD2Nav_EU_VW/AP_ZR_NAV2/STDF/1/default/STDF.bin",
+      "bytes": 10092544,
+      "sha256": "26f3cd34b2369c1facfa61289d4d4fe5b5b9242f9ad173824caf2f5b644f9954",
+      "procmanCore": {
+        "path": "/etc/procman_core.cfg",
+        "bytes": 6459,
+        "sha256": "15129f8eba8858593f549437d0a9d6e43e8762d8fdf1dd01a0958f0b342204a9"
+      }
+    }
+  },
+  "staticBindings": {
+    "ipodDrvrIap2": {
+      "identifyRequestFileOffset": null,
+      "identifyMessageId": "0x1d01",
+      "rgiComponentId": "0x001e",
+      "stockUnhandledIncomingIds": [
+        "0x5201",
+        "0x5202",
+        "0x5204"
+      ]
+    },
+    "libiap2client": {
+      "rawSendExport": "iap2_raw_msg_send",
+      "rawSendFileOffset": "0x131c",
+      "localIpcCommand": "0x3000"
+    },
+    "ipodDriverRuntime": {
+      "ipodModule": "0x2616c",
+      "packetAddParamBlob": "0x1d024",
+      "identifyBuilderTable": "0xa7cf0",
+      "gpsBuilderSlot": "0xa7da0",
+      "gpsBuilder": "0xa188",
+      "controlMessageTable": "0xab070",
+      "controlGroup52InitialBytes": "000000000000000000000000",
+      "rejectCountOffset": "0xa4",
+      "rejectCountCode": "0x123f4"
+    },
+    "navigationServer": {
+      "transportStreamPackagesReadyVirtualAddress": null,
+      "transportStreamPackagesReadyPrologue": null,
+      "isoTxPath": "/dev/transport_server/spawn/isoTX",
+      "packageElementBytes": 8
+    },
+    "libAirPlay": {
+      "AirPlayCopyServerInfo": {
+        "virtualAddress": "0xffac",
+        "prologue": "f04f2de94dde4de2"
+      },
+      "AirPlayReceiverSessionSetup": {
+        "virtualAddress": "0x165e0",
+        "prologue": "f04f2de9604f9fe5",
+        "relocation": "ldr-r4-literal"
+      },
+      "AirPlayReceiverSessionStart": {
+        "virtualAddress": "0x14124",
+        "prologue": "f04f2de9c4d04de2"
+      },
+      "AirPlayReceiverSessionTearDown": {
+        "virtualAddress": "0x15cb8",
+        "prologue": "f04f2de94cd04de2"
+      },
+      "AirPlayReceiverSessionPlatformControl": {
+        "virtualAddress": "0xc7c8",
+        "prologue": "f04f2de9048b2ded"
+      },
+      "AirPlayReceiverSessionControl": {
+        "virtualAddress": "0x18b1c",
+        "prologue": "f04f2de90270a0e1"
+      },
+      "AirPlayReceiverSessionSetSecurityInfo": {
+        "virtualAddress": "0x18950",
+        "prologue": "f0452de90040a0e1"
+      },
+      "AirPlayReceiverSessionScreen_SetSecurityInfo": {
+        "virtualAddress": "0x19e9c",
+        "prologue": "f0402de9e431d0e5"
+      },
+      "AirPlay_DeriveAESKeySHA512ForScreen": {
+        "virtualAddress": "0x1c344"
+      }
+    }
+  },
+  "featureFlags": {
+    "isSTARTUP_NAV_VARIANT_AVAILABLE": 367,
+    "isNAV_MapSwitch": 139
+  },
+  "provisionalInteropProfile": {
+    "status": "cross-platform candidate; physical Delphi validation required",
+    "clusterCanvas": {
+      "widthPixels": 1010,
+      "heightPixels": 376,
+      "widthPhysical": 244,
+      "heightPhysical": 91
+    },
+    "safeArea": {
+      "originXPixels": 0,
+      "originYPixels": 58,
+      "widthPixels": 1010,
+      "heightPixels": 248
+    },
+    "mpegTs": {
+      "program": 1,
+      "pmtPid": "0x1000",
+      "videoPid": "0x0011",
+      "packetsPerWrite": 64,
+      "bytesPerWrite": 12032
+    }
+  },
+  "knownVariants": {},
+  "status": "Port of the P0879D project to K0642D (fork mjfrank/mst2-carplay-k0642d). Bindings derived by tools/make-target.cjs; not run on a radio. NavigationServer hook function not bound (documentation only). HMI NavBAP API in /ifs1/MIBHMI.jxe not verified."
+}

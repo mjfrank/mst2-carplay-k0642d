@@ -81,16 +81,17 @@ abgefangene Systemaufrufe. `runHMI.sh`, `bundles.properties`, `iap2.cfg` und `pr
 
 ## Älterer EU-Zug `MST2_EU_VW_K0642D` (MU 0764): Abgleich mit `P0879D`
 
-> **Nur Bewertung, noch keine Unterstützung.** Diese Fork prüft, ob sich das Projekt auf den älteren Zug `MST2_EU_VW_K0642D` (MU `0764`,
-> Variante `STD2Nav_EU_VW`, z. B. Tiguan II ab 2016 mit AID 1) übertragen lässt. Der Installer lehnt `K0642D` weiterhin ab; es gibt noch
-> keine Zielbeschreibung und kein Paket dafür.
+> **In Arbeit, nicht freigegeben.** Diese Fork überträgt das Projekt auf den älteren Zug `MST2_EU_VW_K0642D` (MU `0764`, Variante
+> `STD2Nav_EU_VW`, z. B. Tiguan II ab 2016 mit AID 1). Die Zielbeschreibung [`targets/MST2_EU_VW_K0642D.json`](../targets/MST2_EU_VW_K0642D.json)
+> ist erzeugt und besteht `verify-target` (14/14) und `verify-static-bindings` (18/18). Es gibt noch kein Paket: das HMI-Bündel und die
+> ARM-Hooks sind für `K0642D` nicht gebaut, und nichts davon lief in einem Radio.
 
 **Quelle:** Update-Paket `MST2_EU_VW_K0642D_MU0764`, Variante `STD2Nav_EU_VW`; verglichen mit `MST2_EU_VW_P0879D_MU0879`. Das
 `P0879D`-Paket wurde vorher gegen die Zielbeschreibung geprüft (`EXTBIN_APPS.bin` mit dem erwarteten SHA-256, `verify-target` 14/14,
 `verify-static-bindings` 18/18). Nur gelesen, nichts ausgeführt.
 
-`tools/analyze-firmware.cjs` kann das `K0642D`-Archiv nicht lesen (`Unsupported TAR entry type: L`: GNU-Einträge für lange Dateinamen);
-für diesen Abgleich wurde es deshalb mit `tar` in einen eigenen Ordner entpackt (4257 Einträge gegenüber 2355 bei `P0879D`).
+Das `K0642D`-Archiv enthält GNU-Einträge für lange Dateinamen (Typ `L`, 132 Pfade über 100 Zeichen); `tools/analyze-firmware.cjs` liest
+sie seit dieser Fork (4258 Einträge gegenüber 2355 bei `P0879D`).
 
 ### Fingerabdrücke `K0642D`
 
@@ -143,6 +144,15 @@ Belegte Gruppen der iAP2-Steuertabelle: `P0879D` `0x10, 0x1d, 0x41, 0x4c, 0x4e, 
 | `runHMI.sh` | genau eine Basiszeile `BOOTCLASSPATH="/ifs1/delphi.jxe:/ifs1/MIBHMI.jxe:…"`, Testschnittstelle `H28.28.197` statt `H29.319.115` | `patchHmi` passt vom Aufbau her; CRC-neutrale Fassung muss neu gerechnet werden |
 | `bundles.properties` | `Bundle.Startup.Lateload = 61,62,75,70,71` wie in `P0879D`, Platz 98 frei | `patchBundles` passt vom Aufbau her |
 
+### Ablehnungszähler im iAP2-Treiber
+
+`ipod_hook.c` liest den Ablehnungszähler des Treibers (`link_handle_payload`: `n = dev[off]++; if (n > 5) exit(-1)`). Gleiche Befehlsfolge in
+beiden Zügen, anderer Versatz: `P0879D` Code `0x169b0`, `dev[0xb0]`; `K0642D` Code `0x123f4`, `dev[0xa4]`. Der Versatz steht in der
+Zielbeschreibung (`rejectCountOffset`, `rejectCountCode`), wird von `verify-static-bindings` und beim Start vom Hook an den Befehlswörtern geprüft.
+
+`iap2_raw_msg_send` (`libiap2client`) ist in beiden Zügen derselbe Code (nur ein Sprungziel verschoben) und sendet mit IPC-Befehl `0x3000`.
+Beide Treiber lesen `[ident]` mit `sendmsgs`/`recvmsgs` aus `iap2.cfg`.
+
 ### Was das für eine Portierung heißt
 
 | Teil | Bewertung | Begründung |
@@ -151,7 +161,7 @@ Belegte Gruppen der iAP2-Steuertabelle: `P0879D` `0x10, 0x1d, 0x41, 0x4c, 0x4e, 
 | Routenführung (iAP2 `0x52xx`) | **übertragbar mit neuen Adressen** | Alle Symbole und Tabellen sind vorhanden, Gruppe `0x52` ist frei; die Adressen ändern sich (Tabelle oben). `bin/CarPlay` enthält wie `P0879D` `/dev/ipod0` und `iap2_connect`. |
 | Video in den Kombi (`NavigationServer`, `isoTX`) | **offen** | Transportpfad vorhanden; die dokumentierte Hook-Funktion ist in `K0642D` nicht eindeutig gefunden. Laut Quelltext arbeitet der Video-Hook über abgefangene Systemaufrufe; das muss für `K0642D` bestätigt werden. |
 | HMI-Bündel (`ASLNavBAPAPI`, `ClusterServices`) | **offen** | Die Klassen liegen in `/ifs1/MIBHMI.jxe` im Boot-Dateisystem, nicht in `EXTBIN_APPS`; in beiden Paketen nicht im Klartext gefunden (vermutlich komprimiert). Ob `K0642D` dieselben NavBAP-Methoden hat, ist ungeprüft. |
-| Installer und Paketbau | **Anpassung nötig** | Neue Zielbeschreibung, `procman_core.cfg`-Patcher, CRC-neutrale Startdateien, `analyze-firmware.cjs` muss GNU-Langnamen (`L`) lesen. |
+| Installer und Paketbau | **angepasst** | Zielbeschreibung erzeugt; Hooks werden je Zug gebaut (`TARGET=… native/delphi-qnx/build.sh`, Kennung in `libmst2_eu_ipod.so`, von `build-stage` geprüft); `procman_core.cfg`-Patcher kennt die `K0642D`-Zeile; `procman_core.cfg` und `runHMI.sh` behalten Länge und CRC32 (am Rechner geprüft); Installer und Deinstaller unverändert (Sicherung auf Gerät und SD-Karte, Wiederherstellung). |
 
 ## Bekannte Auffälligkeit
 
@@ -265,16 +275,17 @@ intercepted system calls. `runHMI.sh`, `bundles.properties`, `iap2.cfg` and `pro
 
 ## Older EU train `MST2_EU_VW_K0642D` (MU 0764): comparison with `P0879D`
 
-> **Assessment only, not supported yet.** This fork checks whether the project can be carried over to the older train
-> `MST2_EU_VW_K0642D` (MU `0764`, variant `STD2Nav_EU_VW`, e.g. Tiguan II from 2016 with AID 1). The installer still refuses `K0642D`;
-> there is no target description or package for it yet.
+> **Work in progress, not released.** This fork carries the project over to the older train `MST2_EU_VW_K0642D` (MU `0764`, variant
+> `STD2Nav_EU_VW`, e.g. Tiguan II from 2016 with AID 1). The target description [`targets/MST2_EU_VW_K0642D.json`](../targets/MST2_EU_VW_K0642D.json)
+> is generated and passes `verify-target` (14/14) and `verify-static-bindings` (18/18). There is no package yet: the HMI bundle and the
+> ARM hooks have not been built for `K0642D`, and none of it has run in a radio.
 
 **Source:** update package `MST2_EU_VW_K0642D_MU0764`, variant `STD2Nav_EU_VW`; compared with `MST2_EU_VW_P0879D_MU0879`. The `P0879D`
 package was checked against the target description first (`EXTBIN_APPS.bin` with the expected SHA-256, `verify-target` 14/14,
 `verify-static-bindings` 18/18). Read only, nothing executed.
 
-`tools/analyze-firmware.cjs` cannot read the `K0642D` archive (`Unsupported TAR entry type: L`: GNU long-name entries); for this
-comparison it was unpacked with `tar` into a folder of its own (4257 entries against 2355 for `P0879D`).
+The `K0642D` archive contains GNU long-name entries (type `L`, 132 paths over 100 characters); `tools/analyze-firmware.cjs` reads them
+since this fork (4258 entries against 2355 for `P0879D`).
 
 ### Fingerprints `K0642D`
 
@@ -327,6 +338,15 @@ Used groups of the iAP2 control table: `P0879D` `0x10, 0x1d, 0x41, 0x4c, 0x4e, 0
 | `runHMI.sh` | exactly one base line `BOOTCLASSPATH="/ifs1/delphi.jxe:/ifs1/MIBHMI.jxe:…"`, test interface `H28.28.197` instead of `H29.319.115` | `patchHmi` fits structurally; the CRC-neutral version must be recomputed |
 | `bundles.properties` | `Bundle.Startup.Lateload = 61,62,75,70,71` as in `P0879D`, slot 98 free | `patchBundles` fits structurally |
 
+### Rejection counter in the iAP2 driver
+
+`ipod_hook.c` reads the driver's rejection counter (`link_handle_payload`: `n = dev[off]++; if (n > 5) exit(-1)`). Same instruction sequence
+in both trains, different offset: `P0879D` code `0x169b0`, `dev[0xb0]`; `K0642D` code `0x123f4`, `dev[0xa4]`. The offset is in the target
+description (`rejectCountOffset`, `rejectCountCode`) and is checked by `verify-static-bindings` and, at start, by the hook against the instruction words.
+
+`iap2_raw_msg_send` (`libiap2client`) is the same code in both trains (only one branch target moved) and sends with IPC command `0x3000`.
+Both drivers read `[ident]` with `sendmsgs`/`recvmsgs` from `iap2.cfg`.
+
 ### What this means for a port
 
 | Part | Assessment | Reason |
@@ -335,7 +355,7 @@ Used groups of the iAP2 control table: `P0879D` `0x10, 0x1d, 0x41, 0x4c, 0x4e, 0
 | Route guidance (iAP2 `0x52xx`) | **carries over with new addresses** | All symbols and tables are present, group `0x52` is free; the addresses change (table above). Like `P0879D`, `bin/CarPlay` contains `/dev/ipod0` and `iap2_connect`. |
 | Video into the cluster (`NavigationServer`, `isoTX`) | **open** | Transport path present; the documented hook function is not found unambiguously in `K0642D`. According to the source the video hook works through intercepted system calls; this must be confirmed for `K0642D`. |
 | HMI bundle (`ASLNavBAPAPI`, `ClusterServices`) | **open** | The classes live in `/ifs1/MIBHMI.jxe` in the boot file system, not in `EXTBIN_APPS`; not found as plain text in either package (probably compressed). Whether `K0642D` has the same NavBAP methods is unchecked. |
-| Installer and package build | **changes needed** | New target description, `procman_core.cfg` patcher, CRC-neutral start files, `analyze-firmware.cjs` must read GNU long names (`L`). |
+| Installer and package build | **adapted** | Target description generated; hooks are built per train (`TARGET=… native/delphi-qnx/build.sh`, id embedded in `libmst2_eu_ipod.so`, checked by `build-stage`); the `procman_core.cfg` patcher knows the `K0642D` line; `procman_core.cfg` and `runHMI.sh` keep length and CRC32 (checked on the computer); installer and uninstaller unchanged (backup on the unit and on the SD card, restore). |
 
 ## Known oddity
 

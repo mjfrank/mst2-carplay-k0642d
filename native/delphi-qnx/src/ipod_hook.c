@@ -7,23 +7,28 @@
 #define READY "/dev/shmem/mst2-eu-rgi-ready"
 #define LOG_FILE "/dev/shmem/mst2-eu-rgi.log"
 
-/* Exact addresses of the stock iAP2 driver. The containing binary must first match the SHA-256
- * in targets/MST2_EU_VW_P0879D.json. Runtime checks below then bind every
- * writable table relative to an exported symbol. */
-#define IPOD_MODULE_VADDR 0x302c0u
-#define ADD_BLOB_VADDR 0x226c4u
-#define IDENT_TABLE_VADDR 0xb2720u
-#define GPS_SLOT_VADDR 0xb27d0u
-#define GPS_BUILDER_VADDR 0xe1a0u
-#define CONTROL_TABLE_VADDR 0xb5ae8u
+/* Exact addresses of the stock iAP2 driver, generated from the target description (targets/*.json) by
+ * tools/target-header.cjs into dcc_target.h: the build is for exactly one train (DCC_TARGET_ID). The containing
+ * binary must first match the SHA-256 of that target. Runtime checks below then bind every writable table relative
+ * to an exported symbol and refuse any other layout. */
+#include "dcc_target.h"
+#define IPOD_MODULE_VADDR DCC_IPOD_MODULE_VADDR
+#define ADD_BLOB_VADDR DCC_ADD_BLOB_VADDR
+#define IDENT_TABLE_VADDR DCC_IDENT_TABLE_VADDR
+#define GPS_SLOT_VADDR DCC_GPS_SLOT_VADDR
+#define GPS_BUILDER_VADDR DCC_GPS_BUILDER_VADDR
+#define CONTROL_TABLE_VADDR DCC_CONTROL_TABLE_VADDR
 #define RGI_GROUP 0x52u
 #define RGI_COMPONENT 0x0010u
-/* Rejection counter of the stock driver, found in link_handle_payload (0x169b0): on every IdentificationRejected
- * "n = dev[0xb0]++; if (n > 5) { log; exit(-1); }" followed by ident_info_reject_recv() and a new identification.
- * Nothing else writes it, it is never reset, and ident_info_reject_recv() knows only parameter IDs 6..24, so a
- * rejected group 30 (our component) is never switched off by the stock code. Offering it again every time would
- * make mm-ipod exit on the 7th rejection. We offer it only while the counter is still 0. */
-#define REJECT_COUNT_OFFSET 0xb0u
+/* Rejection counter of the stock driver, found in link_handle_payload (P0879D: code 0x169b0, dev[0xb0]; K0642D: code
+ * 0x123f4, dev[0xa4]): on every IdentificationRejected "n = dev[off]++; if (n > 5) { log; exit(-1); }" followed by
+ * ident_info_reject_recv() and a new identification. Nothing else writes it, it is never reset, and
+ * ident_info_reject_recv() knows only parameter IDs 6..24, so a rejected group 30 (our component) is never switched off
+ * by the stock code. Offering it again every time would make mm-ipod exit on the 7th rejection. We offer it only while
+ * the counter is still 0. The offset is checked at start against the instruction words at DCC_REJECT_COUNT_CODE_VADDR. */
+#define REJECT_COUNT_OFFSET DCC_REJECT_COUNT_OFFSET
+/* Kept in the binary so build-stage.cjs can refuse hooks built for another train. */
+__attribute__((used)) static const char dcc_target_id[] = "MST2-TARGET:" DCC_TARGET_ID;
 #define LOG_LIMIT 3000
 
 struct message_info {
@@ -133,6 +138,13 @@ void dcc_delphi_init(void){
        (uintptr_t)control!=base+CONTROL_TABLE_VADDR){
         note("EU symbol layout mismatch; stock behavior\n");return;
     }
+    {   /* The counter offset must be the one the stock code uses: ldr rT,[rN,#off]; add rX,rT,#1; str rX,[rN,#off]; cmp rT,#5 */
+        const uint32_t *code=(const uint32_t *)(base+DCC_REJECT_COUNT_CODE_VADDR);
+        if((code[0]&0x0ff00fffu)!=(0x05900000u|REJECT_COUNT_OFFSET)||(code[1]&0x0ff00fffu)!=0x02800001u||
+           (code[2]&0x0ff00fffu)!=(0x05800000u|REJECT_COUNT_OFFSET)||(code[3]&0x0ff0ffffu)!=0x03500005u){
+            note("EU rejection counter mismatch; stock behavior\n");return;
+        }
+    }
     slot=(uint32_t *)(base+GPS_SLOT_VADDR);
     groups=(struct message_group *)control;
     if(slot[0]!=0x16u||slot[1]!=base+GPS_BUILDER_VADDR||
@@ -145,7 +157,7 @@ void dcc_delphi_init(void){
     groups[RGI_GROUP].info=route_messages;
     groups[RGI_GROUP].count=5;
     slot[1]=(uint32_t)(uintptr_t)add_route_component;
-    note("EU iAP2 RGI bindings active\n");
+    note("EU iAP2 RGI bindings active, ");note(dcc_target_id);note("\n");
 }
 
 void dcc_ipod_fini(void){if(guarded)dcc_guard_end("ipod");}

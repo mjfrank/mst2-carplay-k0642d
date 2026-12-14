@@ -93,8 +93,13 @@ test('the iPhone hook leaves its component out once the stock driver counted a r
   const fs = require('node:fs');
   const path = require('node:path');
   const hook = fs.readFileSync(path.join(__dirname, '..', 'native', 'delphi-qnx', 'src', 'ipod_hook.c'), 'utf8');
-  // Treiber ipod-drvr-iap2.so (P0879D), link_handle_payload 0x169b0: dev[0xb0]++, ab dem 7. Ablehnung exit(-1).
-  assert.match(hook, /#define REJECT_COUNT_OFFSET 0xb0u/);
+  // Treiber ipod-drvr-iap2.so, link_handle_payload: dev[off]++, ab dem 7. Ablehnung exit(-1). Der Versatz kommt aus dem Ziel.
+  // P0879D: Code 0x169b0, dev[0xb0]; K0642D: Code 0x123f4, dev[0xa4].
+  assert.match(hook, /#define REJECT_COUNT_OFFSET DCC_REJECT_COUNT_OFFSET/);
+  assert.match(hook, /rejection counter mismatch; stock behavior/);
+  const { header } = require('../tools/target-header.cjs');
+  assert.match(header(require('../targets/MST2_EU_VW_P0879D.json')), /#define DCC_REJECT_COUNT_OFFSET 0xb0u/);
+  assert.match(header(require('../targets/MST2_EU_VW_K0642D.json')), /#define DCC_REJECT_COUNT_OFFSET 0xa4u/);
   assert.match(hook, /rejected!=0u/);
   assert.match(hook, /rejections so far/);
   // Das Log wird fortgeschrieben, nicht bei jedem Eintrag ueberschrieben. / the log is appended to

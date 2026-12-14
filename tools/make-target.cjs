@@ -101,8 +101,25 @@ function make(options) {
   const lib = (name) => fs.readFileSync(path.join(apps, 'lib', name));
   const entryHash = (rel) => result.requiredEntries.find((e) => e.path === `extbin/apps.tmp/${rel}`).sha256;
   const tmplHash = (rel) => template.requiredEntries.find((e) => e.path === `extbin/apps.tmp/${rel}`).sha256;
-  for (const rel of ['lib/ipod-drvr-iap2.so', 'lib/libiap2client.so']) {
-    if (entryHash(rel) !== tmplHash(rel)) throw new Error(`${rel} differs from the template; the static bindings must be re-derived by hand`);
+  // iAP2-Treiber und libiap2client: bytegleich -> Werte der Vorlage; sonst aus Symbolen und Codemustern ableiten (jede
+  // Mehrdeutigkeit ist ein Abbruch). / iAP2 driver and libiap2client: byte-identical -> template values; otherwise derive
+  // them from symbols and code patterns (any ambiguity stops).
+  if (entryHash('lib/ipod-drvr-iap2.so') !== tmplHash('lib/ipod-drvr-iap2.so')) {
+    const derived = deriveDriverBindings(lib('ipod-drvr-iap2.so'));
+    result.staticBindings.ipodDriverRuntime = derived.runtime;
+    result.staticBindings.ipodDrvrIap2.identifyRequestFileOffset = null;
+    notes.push(...derived.notes);
+  } else if (!template.staticBindings.ipodDriverRuntime.rejectCountOffset) {
+    result.staticBindings.ipodDriverRuntime.rejectCountOffset = deriveDriverBindings(lib('ipod-drvr-iap2.so')).runtime.rejectCountOffset;
+  }
+  if (entryHash('lib/libiap2client.so') !== tmplHash('lib/libiap2client.so')) {
+    const cli = lib('libiap2client.so');
+    const name = template.staticBindings.libiap2client.rawSendExport;
+    const value = dynamicSymbols(cli).get(name);
+    const at = value === undefined ? -1 : vaddrToOffset(elfSegments(cli, 'libiap2client.so'), value);
+    if (at < 0) throw new Error(`libiap2client.so: ${name} not found`);
+    result.staticBindings.libiap2client.rawSendFileOffset = hex(at);
+    notes.push(`libiap2client: ${name} bei Dateioffset / at file offset ${hex(at)}`);
   }
   const airplay = lib('libAirPlay.so');
   const segments = elfSegments(airplay, 'libAirPlay.so');
@@ -118,12 +135,108 @@ function make(options) {
   const navSegments = elfSegments(nav, 'NavigationServer');
   const prologue = Buffer.from(template.staticBindings.navigationServer.transportStreamPackagesReadyPrologue, 'hex');
   const hits = findAll(nav, prologue);
-  if (hits.length !== 1) throw new Error(`NavigationServer: expected exactly one prologue match, found ${hits.length}`);
-  const vaddr = offsetToVaddr(navSegments, hits[0]);
-  if (vaddr < 0) throw new Error('NavigationServer: prologue is not inside a loadable segment');
-  result.staticBindings.navigationServer.transportStreamPackagesReadyVirtualAddress = hex(vaddr);
-  notes.push(`NavigationServer: Hook-Funktion bei Dateioffset ${hex(hits[0])} = virtuelle Adresse ${hex(vaddr)}`);
+  if (!nav.includes(Buffer.from(template.staticBindings.navigationServer.isoTxPath))) throw new Error('NavigationServer: isoTX transport path missing');
+  if (hits.length === 1) {
+    const vaddr = offsetToVaddr(navSegments, hits[0]);
+    if (vaddr < 0) throw new Error('NavigationServer: prologue is not inside a loadable segment');
+    result.staticBindings.navigationServer.transportStreamPackagesReadyVirtualAddress = hex(vaddr);
+    notes.push(`NavigationServer: Hook-Funktion bei Dateioffset ${hex(hits[0])} = virtuelle Adresse ${hex(vaddr)}`);
+  } else {
+    // Nur dokumentiert, von keinem Hook benutzt (der Video-Teil arbeitet ueber abgefangene Systemaufrufe).
+    // Documentation only, no hook uses it (the video part works through intercepted system calls).
+    result.staticBindings.navigationServer.transportStreamPackagesReadyVirtualAddress = null;
+    result.staticBindings.navigationServer.transportStreamPackagesReadyPrologue = null;
+    notes.push(`NavigationServer: Funktionsanfang der Vorlage ${hits.length}-mal gefunden, nicht gebunden (nur Dokumentation) / template prologue found ${hits.length} time(s), left unbound (documentation only)`);
+  }
   return { result, notes };
+}
+
+// ELF-Abschnitte und dynamische Symbole / ELF sections and dynamic symbols
+function sections(data) {
+  const shoff = data.readUInt32LE(32), shentsize = data.readUInt16LE(46), shnum = data.readUInt16LE(48);
+  const list = [];
+  for (let i = 0; i < shnum; i += 1) {
+    const b = shoff + i * shentsize;
+    list.push({ type: data.readUInt32LE(b + 4), offset: data.readUInt32LE(b + 16), size: data.readUInt32LE(b + 20), link: data.readUInt32LE(b + 24), entsize: data.readUInt32LE(b + 36) });
+  }
+  return list;
+}
+function dynamicSymbols(data) {
+  const all = sections(data);
+  const dynsym = all.find((s) => s.type === 11);
+  if (!dynsym) throw new Error('no .dynsym');
+  const str = all[dynsym.link];
+  const out = new Map();
+  for (let o = dynsym.offset; o < dynsym.offset + dynsym.size; o += 16) {
+    const nameOffset = data.readUInt32LE(o), value = data.readUInt32LE(o + 4), shndx = data.readUInt16LE(o + 14);
+    if (!nameOffset || shndx === 0) continue;
+    const start = str.offset + nameOffset;
+    const name = data.subarray(start, data.indexOf(0, start)).toString('latin1');
+    out.set(name, value);
+  }
+  return out;
+}
+
+// Leitet die Werte des iAP2-Treibers ab, auf die ipod_hook.c sich verlaesst. Jeder Wert muss eindeutig sein.
+// Derives the iAP2 driver values ipod_hook.c relies on. Every value must be unambiguous.
+const IDENT_SLOTS = 64;          // Eintraege von je 8 Byte in ident_info_funcs, die durchsucht werden / 8-byte entries searched
+const GPS_PARAMETER_ID = 0x16;   // Identify-Parameter "LocationInformationComponent" (Wort 0 des Platzes / word 0 of the slot)
+const RGI_GROUP = 0x52;
+function deriveDriverBindings(drv) {
+  const segs = elfSegments(drv, 'ipod-drvr-iap2.so');
+  const sym = dynamicSymbols(drv);
+  const notes = [];
+  const need = (name) => {
+    const value = sym.get(name);
+    if (value === undefined) throw new Error(`ipod-drvr-iap2.so: symbol ${name} missing`);
+    return value;
+  };
+  const module = need('ipod_module'), blob = need('packet_addparam_blob'), ident = need('ident_info_funcs'), control = need('iap2_ctrl_msg_table');
+  const identAt = vaddrToOffset(segs, ident);
+  if (identAt < 0) throw new Error('ipod-drvr-iap2.so: ident_info_funcs outside the file');
+  const gps = [];
+  for (let i = 0; i < IDENT_SLOTS; i += 1) {
+    const at = identAt + i * 8;
+    if (at + 8 > drv.length) break;
+    if (drv.readUInt32LE(at) === GPS_PARAMETER_ID) gps.push({ slot: ident + i * 8, builder: drv.readUInt32LE(at + 4) });
+  }
+  if (gps.length !== 1) throw new Error(`ipod-drvr-iap2.so: expected one GPS slot (word 0 = 0x16), found ${gps.length}`);
+  if (vaddrToOffset(segs, gps[0].builder) < 0) throw new Error('ipod-drvr-iap2.so: GPS builder outside the file');
+  const groupAt = vaddrToOffset(segs, control + RGI_GROUP * 12);
+  if (groupAt < 0 || !drv.subarray(groupAt, groupAt + 12).equals(Buffer.alloc(12))) throw new Error('ipod-drvr-iap2.so: message group 0x52 is not free');
+  // Ablehnungszaehler in link_handle_payload: ldr rT,[rN,#off]; add rX,rT,#1; str rX,[rN,#off]; cmp rT,#5
+  // Rejection counter in link_handle_payload: ldr rT,[rN,#off]; add rX,rT,#1; str rX,[rN,#off]; cmp rT,#5
+  const counters = [];
+  const text = segs[0];
+  for (let at = text.offset; at + 16 <= text.offset + text.filesz; at += 4) {
+    const w0 = drv.readUInt32LE(at);
+    if ((w0 & 0x0ff00000) !== 0x05900000) continue;
+    const rn = (w0 >>> 16) & 15, rt = (w0 >>> 12) & 15, imm = w0 & 0xfff;
+    const w1 = drv.readUInt32LE(at + 4), w2 = drv.readUInt32LE(at + 8), w3 = drv.readUInt32LE(at + 12);
+    if ((w1 & 0x0ff00fff) === 0x02800001 && ((w1 >>> 16) & 15) === rt
+      && (w2 & 0x0fff0fff) === ((0x05800000 | (rn << 16) | imm) >>> 0)
+      && (w3 & 0x0fffffff) === ((0x03500005 | (rt << 16)) >>> 0)) {
+      counters.push({ vaddr: offsetToVaddr(segs, at), offset: imm });
+    }
+  }
+  if (counters.length !== 1) throw new Error(`ipod-drvr-iap2.so: expected one rejection counter sequence, found ${counters.length}`);
+  notes.push(`ipod-drvr-iap2.so: ipod_module ${hex(module)}, packet_addparam_blob ${hex(blob)}, ident_info_funcs ${hex(ident)}, iap2_ctrl_msg_table ${hex(control)}`);
+  notes.push(`ipod-drvr-iap2.so: GPS-Platz / GPS slot ${hex(gps[0].slot)} -> ${hex(gps[0].builder)}; Gruppe / group 0x52 frei / free`);
+  notes.push(`ipod-drvr-iap2.so: Ablehnungszaehler / rejection counter device+${hex(counters[0].offset)} (Code bei / code at ${hex(counters[0].vaddr)})`);
+  return {
+    notes,
+    runtime: {
+      ipodModule: hex(module),
+      packetAddParamBlob: hex(blob),
+      identifyBuilderTable: hex(ident),
+      gpsBuilderSlot: hex(gps[0].slot),
+      gpsBuilder: hex(gps[0].builder),
+      controlMessageTable: hex(control),
+      controlGroup52InitialBytes: '000000000000000000000000',
+      rejectCountOffset: hex(counters[0].offset),
+      rejectCountCode: hex(counters[0].vaddr),
+    },
+  };
 }
 
 function main(argv) {
@@ -140,4 +253,4 @@ function main(argv) {
 if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 1; }
 }
-module.exports = { make, elfSegments, vaddrToOffset, offsetToVaddr };
+module.exports = { make, elfSegments, vaddrToOffset, offsetToVaddr, dynamicSymbols, deriveDriverBindings };

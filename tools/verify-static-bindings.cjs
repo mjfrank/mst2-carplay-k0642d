@@ -59,6 +59,15 @@ function verify(target, apps) {
     `GPS-Slot bei ${rt.gpsBuilderSlot}: Wort0=0x16 und Wort1=${rt.gpsBuilder} (Datei: ${slotAt >= 0 ? `${hex(drv.readUInt32LE(slotAt))}, ${hex(drv.readUInt32LE(slotAt + 4))}` : 'ausserhalb'})`);
   const groupAt = vaddrToOffset(segs, num(rt.controlMessageTable) + 0x52 * 12);
   check(groupAt >= 0 && drv.subarray(groupAt, groupAt + 12).toString('hex') === rt.controlGroup52InitialBytes, `Nachrichtengruppe 0x52 ist unbelegt (12 Nullbytes): ${groupAt >= 0 ? drv.subarray(groupAt, groupAt + 12).toString('hex') : 'ausserhalb'}`);
+  // Ablehnungszaehler (ipod_hook.c liest device+Versatz) / rejection counter (ipod_hook.c reads device+offset)
+  const counterAt = rt.rejectCountCode ? vaddrToOffset(segs, num(rt.rejectCountCode)) : -1;
+  const counterImm = num(rt.rejectCountOffset || '0');
+  const counterOk = counterAt >= 0 && counterImm > 0 && counterImm < 0x1000
+    && (drv.readUInt32LE(counterAt) & 0x0ff00fff) === (0x05900000 | counterImm)
+    && (drv.readUInt32LE(counterAt + 4) & 0x0ff00fff) === 0x02800001
+    && (drv.readUInt32LE(counterAt + 8) & 0x0ff00fff) === (0x05800000 | counterImm)
+    && (drv.readUInt32LE(counterAt + 12) & 0x0ff0ffff) === 0x03500005;
+  check(counterOk, `Ablehnungszaehler device+${rt.rejectCountOffset} (ldr/add/str/cmp #5 bei ${rt.rejectCountCode})`);
 
   // 2. libiap2client: rohe Sendefunktion / raw send function
   const cli = read('lib/libiap2client.so');
@@ -83,10 +92,14 @@ function verify(target, apps) {
   // 4. NavigationServer: Hook-Funktion und Transportpfad / hook function and transport path
   const nav = read('bin/NavigationServer');
   const navSegs = elfSegments(nav, 'NavigationServer');
-  const prologue = Buffer.from(sb.navigationServer.transportStreamPackagesReadyPrologue, 'hex');
-  const hits = []; for (let at = nav.indexOf(prologue); at >= 0; at = nav.indexOf(prologue, at + 1)) hits.push(at);
-  check(hits.length === 1 && offsetToVaddr(navSegs, hits[0]) === num(sb.navigationServer.transportStreamPackagesReadyVirtualAddress),
-    `NavigationServer-Funktion genau einmal, bei ${sb.navigationServer.transportStreamPackagesReadyVirtualAddress} (gefunden: ${hits.length}x, ${hits.length ? hex(offsetToVaddr(navSegs, hits[0])) : '-'})`);
+  // Nur dokumentiert (kein Hook benutzt die Adresse); null = in diesem Ziel nicht gebunden.
+  // Documentation only (no hook uses the address); null = not bound in this target.
+  if (sb.navigationServer.transportStreamPackagesReadyPrologue) {
+    const prologue = Buffer.from(sb.navigationServer.transportStreamPackagesReadyPrologue, 'hex');
+    const hits = []; for (let at = nav.indexOf(prologue); at >= 0; at = nav.indexOf(prologue, at + 1)) hits.push(at);
+    check(hits.length === 1 && offsetToVaddr(navSegs, hits[0]) === num(sb.navigationServer.transportStreamPackagesReadyVirtualAddress),
+      `NavigationServer-Funktion genau einmal, bei ${sb.navigationServer.transportStreamPackagesReadyVirtualAddress} (gefunden: ${hits.length}x, ${hits.length ? hex(offsetToVaddr(navSegs, hits[0])) : '-'})`);
+  }
   check(nav.includes(Buffer.from(sb.navigationServer.isoTxPath)), `Transportpfad ${sb.navigationServer.isoTxPath} ist im NavigationServer vorhanden`);
   return results;
 }

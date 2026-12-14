@@ -87,14 +87,23 @@ function patchBundles(text) {
   const output = text.replace(late, `${match[0]},98`);
   return `${output.replace(/\s*$/, '')}\n\n# MST2 EU route-guidance bridge\nBundle.Name.98 = MST2EURGI\nBundle.Activator.98 = mst2.eu.cluster.Activator\n`;
 }
+// Bekannte Werkszeilen fuer MediaHandler; die Startbedingungen (-c...) bleiben unveraendert erhalten.
+// Known stock MediaHandler lines; the start conditions (-c...) are kept unchanged.
+const MEDIA_LINES = [
+  // P0879D (und US P0867D) / P0879D (and US P0867D)
+  { stock: ' -f  MediaHandler           -n"mediahandler"             -l20 -x10 -p12 -c0         -a"-c../cfg/MHConfig.cfg"', conditions: '-c0        ' },
+  // K0642D (MU 0764)
+  { stock: ' -f  MediaHandler           -n"mediahandler"             -l20 -x10 -p12 -c0 -c1 -c2 -a"-c../cfg/MHConfig.cfg"', conditions: '-c0 -c1 -c2' },
+];
 function patchProcman(text) {
-  const media = ' -f  MediaHandler           -n"mediahandler"             -l20 -x10 -p12 -c0         -a"-c../cfg/MHConfig.cfg"';
+  const known = MEDIA_LINES.filter((line) => text.split(line.stock).length === 2);
   const nav = ' -f  NavigationServer       -n"navigationserver"         -l99  -x5   -r               -c6 -a"-fcfg" -a"../cfg/NAV/v0/NC/Delphi/NavServer.cfg"';
   const carplay15 = ' -f  CarPlay                -n"carplay"                  -l20 -x10 -r   -c15';
-  if (text.split(media).length !== 2 || text.split(nav).length !== 2 || text.split(carplay15).length !== 2) {
+  if (known.length !== 1 || text.split(nav).length !== 2 || text.split(carplay15).length !== 2) {
     throw new Error('unrecognized or already patched procman_core.cfg');
   }
-  const mediaReplacement = ` -f  env                    -n"mediahandler"             -l20 -x10 -p12 -c0         -a"LD_PRELOAD=${INSTALL}/libmst2_eu_launch.so" -a"MediaHandler" -a"-c../cfg/MHConfig.cfg"`;
+  const media = known[0].stock;
+  const mediaReplacement = ` -f  env                    -n"mediahandler"             -l20 -x10 -p12 ${known[0].conditions} -a"LD_PRELOAD=${INSTALL}/libmst2_eu_launch.so" -a"MediaHandler" -a"-c../cfg/MHConfig.cfg"`;
   const navReplacement = ` -f  env                    -n"navigationserver"         -l99  -x5   -r               -c6 -a"LD_PRELOAD=${INSTALL}/libmst2_eu_video_gate.so" -a"NavigationServer" -a"-fcfg" -a"../cfg/NAV/v0/NC/Delphi/NavServer.cfg"`;
   const carplay15Replacement = ` -f  env                    -n"carplay"                  -l20 -x10 -r   -c15 -a"LD_PRELOAD=${INSTALL}/libmst2_eu_airplay.so" -a"CarPlay"`;
   return text.replace(media, mediaReplacement).replace(nav, navReplacement).replace(carplay15, carplay15Replacement);
@@ -148,6 +157,8 @@ function build({ target, firmwareRoot, stdf, nativeDir, hmiJar, output, navignor
   }
   if (!native['libmst2_eu_launch.so'].includes(Buffer.from(`${INSTALL}/libmst2_eu_ipod.so`))) throw new Error('launcher artifact has the wrong child preload path');
   if (!native['libmst2_eu_ipod.so'].includes(Buffer.from('/extbin/apps/lib/ipod-drvr-iap2.so'))) throw new Error('iAP2 artifact is not the Delphi hook');
+  // Die Hooks sind fuer genau einen Zug gebaut (tools/target-header.cjs) / the hooks are built for exactly one train
+  if (!native['libmst2_eu_ipod.so'].includes(Buffer.from(`MST2-TARGET:${target.id}\0`))) throw new Error(`iAP2 artifact was not built for ${target.id} (build with TARGET=<this target> native/delphi-qnx/build.sh)`);
   if (!native['libmst2_eu_video_gate.so'].includes(Buffer.from('/dev/transport_server/spawn/isoTX'))) throw new Error('video gate artifact has the wrong Delphi transport path');
   if (!native['libmst2_eu_airplay.so'].includes(Buffer.from('/dev/shmem/mst2_eu_alt111'))) throw new Error('AirPlay artifact has the wrong shared video path');
   if (!fs.statSync(hmiJar).isFile()) throw new Error('missing HMI jar');

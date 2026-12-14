@@ -82,17 +82,17 @@ function sha256(buffer) {
 }
 
 function main(argv) {
-  if (argv.length !== 4) {
-    throw new Error('usage: node tools/build-iap2-config.cjs <stock iap2.cfg> <output iap2.cfg>');
+  if (argv.length !== 4 && argv.length !== 5) {
+    throw new Error('usage: node tools/build-iap2-config.cjs <stock iap2.cfg> <output iap2.cfg> [<target.json>]');
   }
   const inputPath = path.resolve(argv[2]);
   const outputPath = path.resolve(argv[3]);
   if (fs.existsSync(outputPath)) throw new Error(`refusing to overwrite ${outputPath}`);
   const stock = fs.readFileSync(inputPath);
-  const manifest = require('../targets/MST2_EU_VW_P0879D.json');
+  const manifest = argv[4] ? JSON.parse(fs.readFileSync(path.resolve(argv[4]), 'utf8')) : require('../targets/MST2_EU_VW_P0879D.json');
   const expected = manifest.requiredEntries.find((entry) => entry.path.endsWith('/cfg/iap2.cfg'));
   if (!expected || stock.length !== expected.bytes || sha256(stock) !== expected.sha256) {
-    throw new Error('input is not the exact stock iap2.cfg of MST2_EU_VW_P0879D');
+    throw new Error(`input is not the exact stock iap2.cfg of ${manifest.release}`);
   }
   const output = rewriteIap2Config(stock.toString('utf8'));
   fs.writeFileSync(outputPath, output, { flag: 'wx', mode: 0o600 });

@@ -4,9 +4,13 @@ HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OUT=${OUT:-"$HERE/build"}
 CLANG=${CLANG:-clang}
 LLD=${LLD:-ld.lld}
+# Ziel (Zug), fuer das die Hooks gebaut werden / target (train) the hooks are built for
+TARGET=${TARGET:-"$HERE/../../targets/MST2_EU_VW_P0879D.json"}
 CFLAGS="--target=armv7a-none-eabi -marm -mfloat-abi=soft -fPIC -Os -ffreestanding -nostdlib -fno-stack-protector -fno-builtin -fvisibility=hidden -std=c99 -Wall -Wextra -Werror -I$HERE/include -I$HERE/../rgi/include -I$HERE/../video/include"
 rm -rf "$OUT"
 mkdir -p "$OUT"
+node "$HERE/../../tools/target-header.cjs" "$TARGET" "$OUT/dcc_target.h"
+CFLAGS="$CFLAGS -I$OUT"
 $CLANG $CFLAGS -fvisibility=default -c "$HERE/stubs/libc_stub.c" -o "$OUT/libc_stub.o"
 $LLD -shared --hash-style=sysv -soname libc.so.3 -o "$OUT/libc.so.3" "$OUT/libc_stub.o"
 $CLANG $CFLAGS -c "$HERE/src/ipod_hook.c" -o "$OUT/ipod_hook.o"

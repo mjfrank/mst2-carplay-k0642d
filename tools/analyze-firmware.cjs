@@ -83,10 +83,14 @@ async function analyzeFile(input, options = {}) {
   const reader = new Reader(stream, limits.total);
   const entries = [];
   const paths = new Set();
+  // GNU-Langname (Typ 'L', z. B. in K0642D): die Nutzlast ist der Pfad des naechsten Eintrags.
+  // GNU long name (type 'L', e.g. in K0642D): the payload is the path of the next entry.
+  let longName = null;
   try {
     while (true) {
       const header = await reader.exact(512);
       if (header.every(v => v === 0)) {
+        if (longName !== null) throw Error('GNU long name without a following entry');
         if (!(await reader.exact(512)).every(v => v === 0)) throw Error('Invalid TAR end markers');
         // Drain the decoder: verifies GZIP trailer/CRC and rejects hidden nonzero data.
         while (true) {
@@ -101,8 +105,21 @@ async function analyzeFile(input, options = {}) {
       for (let i = 0; i < 512; i++) checksum += i >= 148 && i < 156 ? 32 : header[i];
       if (checksum !== octal(header, 148, 8)) throw Error('TAR header checksum mismatch');
       if (text(header, 257, 5) !== 'ustar') throw Error('Unsupported TAR header format');
+      if ((text(header, 156, 1) || '0') === 'L') {
+        if (longName !== null) throw Error('Repeated GNU long name');
+        const size = octal(header, 124, 12);
+        if (size < 2 || size > 4096) throw Error('GNU long name size out of range');
+        const data = await reader.exact(size);
+        const padding = await reader.exact((512 - size % 512) % 512);
+        if (!padding.every(v => v === 0)) throw Error('Nonzero TAR entry padding');
+        const end = data.indexOf(0);
+        if (end !== size - 1) throw Error('GNU long name is not one NUL-terminated string');
+        longName = data.subarray(0, end).toString('utf8');
+        continue;
+      }
       const prefix = text(header, 345, 155);
-      const name = (prefix ? prefix + '/' : '') + text(header, 0, 100);
+      const name = longName !== null ? longName : (prefix ? prefix + '/' : '') + text(header, 0, 100);
+      longName = null;
       if (!name || name.startsWith('/') || name.includes('\\') || /^[A-Za-z]:/.test(name) || name.split('/').includes('..')) throw Error('Unsafe or unsupported TAR path');
       if (paths.has(name)) throw Error('Duplicate TAR entry path');
       paths.add(name);
