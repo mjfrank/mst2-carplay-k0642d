@@ -7,7 +7,7 @@
 #define READY "/dev/shmem/mst2-eu-rgi-ready"
 #define LOG_FILE "/dev/shmem/mst2-eu-rgi.log"
 
-/* Exact addresses of the stock iAP2 driver, generated from the target description (targets/*.json) by
+/* Exact addresses of the stock iAP2 driver, generated from the target description (targets/<train>.json) by
  * tools/target-header.cjs into dcc_target.h: the build is for exactly one train (DCC_TARGET_ID). The containing
  * binary must first match the SHA-256 of that target. Runtime checks below then bind every writable table relative
  * to an exported symbol and refuse any other layout. */

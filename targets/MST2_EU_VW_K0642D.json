@@ -230,5 +230,5 @@
     }
   },
   "knownVariants": {},
-  "status": "Port of the P0879D project to K0642D (fork mjfrank/mst2-carplay-k0642d). Bindings derived by tools/make-target.cjs; not run on a radio. NavigationServer hook function not bound (documentation only). HMI NavBAP API in /ifs1/MIBHMI.jxe not verified."
+  "status": "Port of the P0879D project to K0642D (fork mjfrank/mst2-carplay-k0642d). Bindings derived by tools/make-target.cjs; not run on a radio. NavigationServer hook function not bound (documentation only). HMI bundle built against K0642D ROM stubs; all 29 external references verified in the K0642D MIBHMI.jxe. Hooks built and stage rehearsed in the container (install/uninstall, mksh and dash)."
 }
