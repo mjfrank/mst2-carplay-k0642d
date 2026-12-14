@@ -148,7 +148,7 @@ docker run --rm -v "$PWD":/work -w /work mst2d-build:local sh -c '
   npm test &&
   cmake -S native/rgi   -B build/rgi   && cmake --build build/rgi   && ctest --test-dir build/rgi   &&
   cmake -S native/video -B build/video && cmake --build build/video && ctest --test-dir build/video &&
-  TARGET=K0642D sh native/delphi-qnx/build.sh && sh native/delphi-qnx/verify.sh'
+  TARGET=targets/MST2_EU_VW_K0642D.json sh native/delphi-qnx/build.sh && sh native/delphi-qnx/verify.sh'
 ```
 
 HMI-Bündel (JDK 8 erforderlich, Quelltext-Stufe 1.3). Die Compile-Stubs werden **lokal aus deinem eigenen `MIBHMI.jxe` erzeugt** und
@@ -416,7 +416,7 @@ docker run --rm -v "$PWD":/work -w /work mst2d-build:local sh -c '
   npm test &&
   cmake -S native/rgi   -B build/rgi   && cmake --build build/rgi   && ctest --test-dir build/rgi   &&
   cmake -S native/video -B build/video && cmake --build build/video && ctest --test-dir build/video &&
-  TARGET=K0642D sh native/delphi-qnx/build.sh && sh native/delphi-qnx/verify.sh'
+  TARGET=targets/MST2_EU_VW_K0642D.json sh native/delphi-qnx/build.sh && sh native/delphi-qnx/verify.sh'
 ```
 
 HMI bundle (JDK 8 required, source level 1.3). The compile stubs are **generated locally from your own `MIBHMI.jxe`** and never
