@@ -16,6 +16,16 @@ sh hmi/build.sh /pfad/zu/MIBHMI.jar
 
 (Unter Windows: `hmi\test.ps1` und `hmi\build.ps1 -MibHmi C:\pfad\MIBHMI.jar -JdkBin C:\jdk8\bin`.)
 
+**K0642D ohne umgewandeltes `MIBHMI.jar`:** `hmi/stubs-k0642d` enthält reine Übersetzungs-Stubs (nur Signaturen, kein
+VW-Code) für die 19 VW/OSGi-Typen, die das Bündel nutzt, abgelesen aus der `MIBHMI.jxe` von `K0642D`. Danach wird das
+fertige Jar gegen die echte `MIBHMI.jxe` geprüft (Besitzerklasse, Klasse/Interface, exakter Deskriptor, Vererbung):
+
+```sh
+sh hmi/build-stubs.sh /pfad/zu/jdk8
+sh hmi/build.sh hmi/stubs-k0642d/build/MIBHMI-stubs-K0642D.jar /pfad/zu/jdk8
+python3 -I tools/hmi-extract/hmi_jar_check.py hmi/build/mst2-eu-rgi-hmi.jar /pfad/zu/MIBHMI.jxe
+```
+
 Der Paketbauer trägt es als spät geladenes Bündel Nr. 98 ein und hängt das erzeugte Jar an den Boot-Klassenpfad des HMI.
 Es wird keine Original-Java-Klasse überschrieben.
 
@@ -35,6 +45,16 @@ sh hmi/build.sh /path/to/MIBHMI.jar
 ```
 
 (On Windows: `hmi\test.ps1` and `hmi\build.ps1 -MibHmi C:\path\MIBHMI.jar -JdkBin C:\jdk8\bin`.)
+
+**K0642D without a converted `MIBHMI.jar`:** `hmi/stubs-k0642d` holds compile-only stubs (signatures only, no VW code)
+for the 19 VW/OSGi types the bundle uses, read from the K0642D `MIBHMI.jxe`. The finished jar is then checked against
+the real `MIBHMI.jxe` (owner class, class vs. interface, exact descriptor, inheritance):
+
+```sh
+sh hmi/build-stubs.sh /path/to/jdk8
+sh hmi/build.sh hmi/stubs-k0642d/build/MIBHMI-stubs-K0642D.jar /path/to/jdk8
+python3 -I tools/hmi-extract/hmi_jar_check.py hmi/build/mst2-eu-rgi-hmi.jar /path/to/MIBHMI.jxe
+```
 
 The stage builder registers it as late-load bundle ID 98 and adds the generated jar to the HMI boot class path. No stock
 Java class is overwritten.

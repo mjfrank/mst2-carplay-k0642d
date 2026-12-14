@@ -9,7 +9,8 @@ python3 -I tools/hmi-extract/qnx_lzo.py   <apps.tmp>/bin/vwjxe.ifs vwjxe.imagefs
 python3 -I tools/hmi-extract/ifs_ls.py    vwjxe.imagefs 0                             # list
 python3 -I tools/hmi-extract/ifs_ls.py    vwjxe.imagefs 0 MIBHMI.jxe MIBHMI.jxe       # extract
 python3 -I tools/hmi-extract/hmi_api_check.py MIBHMI.jxe [<MIBHMI.jxe of P0879D>]     # methods the HMI bundle calls
+python3 -I tools/hmi-extract/hmi_jar_check.py <built bundle jar> MIBHMI.jxe            # every external reference of the jar
 ```
 
-The classes are in `rom.classes` (J9 ROM image), not in `.class` files; `hmi/build.sh` still needs a `MIBHMI.jar`
-converted from it. Results for K0642D: see `docs/FIRMWARE-ABGLEICH.md`. Never commit firmware or extracted files.
+The classes are in `rom.classes` (J9 ROM image), not in `.class` files; `hmi/build.sh` takes either a converted `MIBHMI.jar` or
+the stub jar from `hmi/build-stubs.sh` (see `hmi/README.md`). Results for K0642D: see `docs/FIRMWARE-ABGLEICH.md`. Never commit firmware or extracted files.
