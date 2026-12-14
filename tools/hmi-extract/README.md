@@ -1,0 +1,15 @@
+# MIBHMI.jxe aus dem Update-Paket holen / getting MIBHMI.jxe out of the update package
+
+Delphi MST2 mounts `/ifs1` from `/extbin/apps/bin/vwjxe.ifs` (`/ffs/etc/rc` in `STDF.bin`:
+`MountIFS -f /extbin/apps/bin/vwjxe.ifs -T -m /ifs1`). That file is part of `EXTBIN_APPS.bin`: an LZO-compressed QNX
+boot image holding `MIBHMI.jxe` and `delphi.jxe`. Read-only Python 3 scripts, nothing from the firmware is executed:
+
+```sh
+python3 -I tools/hmi-extract/qnx_lzo.py   <apps.tmp>/bin/vwjxe.ifs vwjxe.imagefs     # LZO1X, checks the size in the header
+python3 -I tools/hmi-extract/ifs_ls.py    vwjxe.imagefs 0                             # list
+python3 -I tools/hmi-extract/ifs_ls.py    vwjxe.imagefs 0 MIBHMI.jxe MIBHMI.jxe       # extract
+python3 -I tools/hmi-extract/hmi_api_check.py MIBHMI.jxe [<MIBHMI.jxe of P0879D>]     # methods the HMI bundle calls
+```
+
+The classes are in `rom.classes` (J9 ROM image), not in `.class` files; `hmi/build.sh` still needs a `MIBHMI.jar`
+converted from it. Results for K0642D: see `docs/FIRMWARE-ABGLEICH.md`. Never commit firmware or extracted files.
