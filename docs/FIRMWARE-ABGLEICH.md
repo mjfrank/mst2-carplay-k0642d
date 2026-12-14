@@ -51,30 +51,107 @@ Gerät mit Größe und – falls `sha256sum` vorhanden ist – SHA-256. Die übr
 
 ## Unterschiede zur Original-Firmware für Nordamerika
 
-Zum Vergleich diente die Zielbeschreibung des Originals (`MST2_US_VW_P0867D`, aus der Git-Historie):
+Zum Vergleich diente die Zielbeschreibung des Originals (`MST2_US_VW_P0867D`, aus der Git-Historie). Die Spalten zu `K0642D` stammen aus dem
+Abgleich im Abschnitt [Älterer EU-Zug `MST2_EU_VW_K0642D`](#k0642d-de):
 
-| Datei | Bytes (Original, US) | Bytes (EU) | Ergebnis |
-|---|---:|---:|---|
-| `lib/ipod-drvr-iap2.so` | 783.734 | 783.734 | identisch / identical |
-| `lib/libiap2client.so` | 22.960 | 22.960 | identisch / identical |
-| `lib/libAirPlay.so` | 160.384 | 160.384 | identisch / identical |
-| `lib/libAirPlaySupport.so` | 671.036 | 671.036 | identisch / identical |
-| `jar/dsiifc.jar` | 1.184.373 | 1.184.373 | identisch / identical |
-| `cfg/iap2.cfg` | 6.886 | 6.886 | gleiche Größe, anderer Inhalt / same size, different content |
-| `usr/bin/mm-ipod` | 51.796 | 51.796 | identisch / identical |
-| `bin/MediaHandler` | 471.863 | 471.863 | gleiche Größe, anderer Inhalt / same size, different content |
-| `hmi/HMI/runHMI.sh` | 12.225 | 12.222 | andere Größe / different size |
-| `hmi/HMI/config/bundles.properties` | 9.416 | 9.569 | andere Größe / different size |
-| `bin/CarPlay` | 644.087 | 644.087 | gleiche Größe, anderer Inhalt / same size, different content |
-| `bin/ClusterServices` | 694.751 | 694.751 | gleiche Größe, anderer Inhalt / same size, different content |
-| `bin/NavigationServer` | 4.909.124 | 4.902.196 | andere Größe / different size |
-| `bin/Most` | 1.346.199 | 1.346.199 | gleiche Größe, anderer Inhalt / same size, different content |
-| `STDF.bin` (Boot-Abbild / boot image) | 10.092.544 | 10.092.544 | gleiche Größe, anderer Inhalt / same size, different content |
-| `procman_core.cfg` (in `STDF.bin`) | 6.408 | 6.444 | andere Größe / different size |
+| Datei | Bytes (US `P0867D`) | Bytes (EU `P0879D`) | US ↔ `P0879D` | Bytes (EU `K0642D`) | `K0642D` ↔ `P0879D` |
+|---|---:|---:|---|---:|---|
+| `lib/ipod-drvr-iap2.so` | 783.734 | 783.734 | identisch / identical | 731.311 | andere Größe / different size |
+| `lib/libiap2client.so` | 22.960 | 22.960 | identisch / identical | 18.605 | andere Größe / different size |
+| `lib/libAirPlay.so` | 160.384 | 160.384 | identisch / identical | 160.384 | identisch / identical |
+| `lib/libAirPlaySupport.so` | 671.036 | 671.036 | identisch / identical | 671.036 | identisch / identical |
+| `jar/dsiifc.jar` | 1.184.373 | 1.184.373 | identisch / identical | 1.147.576 | andere Größe / different size |
+| `cfg/iap2.cfg` | 6.886 | 6.886 | gleiche Größe, anderer Inhalt / same size, different content | 5.673 | andere Größe / different size |
+| `usr/bin/mm-ipod` | 51.796 | 51.796 | identisch / identical | 40.269 | andere Größe / different size |
+| `bin/MediaHandler` | 471.863 | 471.863 | gleiche Größe, anderer Inhalt / same size, different content | 443.319 | andere Größe / different size |
+| `hmi/HMI/runHMI.sh` | 12.225 | 12.222 | andere Größe / different size | 12.628 | andere Größe / different size |
+| `hmi/HMI/config/bundles.properties` | 9.416 | 9.569 | andere Größe / different size | 8.988 | andere Größe / different size |
+| `bin/CarPlay` | 644.087 | 644.087 | gleiche Größe, anderer Inhalt / same size, different content | 579.123 | andere Größe / different size |
+| `bin/ClusterServices` | 694.751 | 694.751 | gleiche Größe, anderer Inhalt / same size, different content | 690.043 | andere Größe / different size |
+| `bin/NavigationServer` | 4.909.124 | 4.902.196 | andere Größe / different size | 4.652.272 | andere Größe / different size |
+| `bin/Most` | 1.346.199 | 1.346.199 | gleiche Größe, anderer Inhalt / same size, different content | 1.410.911 | andere Größe / different size |
+| `STDF.bin` (Boot-Abbild / boot image) | 10.092.544 | 10.092.544 | gleiche Größe, anderer Inhalt / same size, different content | 10.092.544 | gleiche Größe, anderer Inhalt / same size, different content |
+| `procman_core.cfg` (in `STDF.bin`) | 6.408 | 6.444 | andere Größe / different size | 6.459 | andere Größe / different size |
 
 Folgen: Die Hook-Adressen für iAP2-Treiber und AirPlay gelten unverändert (Bibliotheken bytegleich). Der Hook-Funktionsanfang im
 `NavigationServer` liegt an einer anderen Adresse (`0x22cb78` im Original, `0x22b350` hier); nach dem Quelltext wird er nur dokumentiert, der Video-Hook arbeitet über
 abgefangene Systemaufrufe. `runHMI.sh`, `bundles.properties`, `iap2.cfg` und `procman_core.cfg` sind eigene EU-Stände, daher der eigene Installer-Abgleich.
+
+<a id="k0642d-de"></a>
+
+## Älterer EU-Zug `MST2_EU_VW_K0642D` (MU 0764): Abgleich mit `P0879D`
+
+> **Nur Bewertung, noch keine Unterstützung.** Diese Fork prüft, ob sich das Projekt auf den älteren Zug `MST2_EU_VW_K0642D` (MU `0764`,
+> Variante `STD2Nav_EU_VW`, z. B. Tiguan II ab 2016 mit AID 1) übertragen lässt. Der Installer lehnt `K0642D` weiterhin ab; es gibt noch
+> keine Zielbeschreibung und kein Paket dafür.
+
+**Quelle:** Update-Paket `MST2_EU_VW_K0642D_MU0764`, Variante `STD2Nav_EU_VW`; verglichen mit `MST2_EU_VW_P0879D_MU0879`. Das
+`P0879D`-Paket wurde vorher gegen die Zielbeschreibung geprüft (`EXTBIN_APPS.bin` mit dem erwarteten SHA-256, `verify-target` 14/14,
+`verify-static-bindings` 18/18). Nur gelesen, nichts ausgeführt.
+
+`tools/analyze-firmware.cjs` kann das `K0642D`-Archiv nicht lesen (`Unsupported TAR entry type: L`: GNU-Einträge für lange Dateinamen);
+für diesen Abgleich wurde es deshalb mit `tar` in einen eigenen Ordner entpackt (4257 Einträge gegenüber 2355 bei `P0879D`).
+
+### Fingerabdrücke `K0642D`
+
+`EXTBIN_APPS.bin` (SHA-256): `35a470f73cc25ea234fa6a4393253705c4ffe2d88d91fd5a611ac26cef80014b`
+
+| Datei | Bytes | SHA-256 | gegenüber `P0879D` |
+|---|---:|---|---|
+| `lib/ipod-drvr-iap2.so` | 731.311 | `61bd892e2eb2aac9adc1835ccd0ba367b848285cbf9422ce57fe522beef47707` | anders |
+| `lib/libiap2client.so` | 18.605 | `1ed671adc47528802ff1425b3ecf91e39c15f9b54097b7939a90554283c1b487` | anders |
+| `lib/libAirPlay.so` | 160.384 | `ff1f00e43394c451c8578e4f7e237d0a58ebe9916a8d7b3e25e6132ff8392791` | **identisch** |
+| `lib/libAirPlaySupport.so` | 671.036 | `464877138ba69efe1e4c0818bcdf508717a8c07d5b8d022abad2d094f0acea82` | **identisch** |
+| `jar/dsiifc.jar` | 1.147.576 | `33e6bf869d411f6c6ab2dec48d00279753ae81cbdbe83d60aabe8e291ba4149d` | anders |
+| `cfg/iap2.cfg` | 5.673 | `2edb2e43697b9116610d7af0aa4b45441c6960f0d2fe153a12d091410bb25c25` | anders |
+| `usr/bin/mm-ipod` | 40.269 | `a74603be0b685e65dc126d802566a8a4e057791bf51ada2b38940a13966fe05f` | anders |
+| `bin/MediaHandler` | 443.319 | `90f6260593c349d548087e6147d17e50e057992836e926d1f2ff8299473d244a` | anders |
+| `hmi/HMI/runHMI.sh` | 12.628 | `5475556d71be9e1ce687dc0e88bad8b0dec27ae1b87ac897c9f29c5d9dc8f78f` | anders |
+| `hmi/HMI/config/bundles.properties` | 8.988 | `905abe4e54fba68996e0782a843ca17330814ed704851f9db9d7a6b009bf8df0` | anders |
+| `bin/CarPlay` | 579.123 | `8877532611b17a947a8e9a359614ee28e6e5113853f09bc10a5e53d12b64b99b` | anders |
+| `bin/ClusterServices` | 690.043 | `8d31684da7c2949fa9cfa4da523145bc56351eae613f32e178590a84041dd415` | anders |
+| `bin/NavigationServer` | 4.652.272 | `fe4636c305e834a8a74fd84680ef62fe2ee7b9664d03bb972d67857f8121d833` | anders |
+| `bin/Most` | 1.410.911 | `bfc1340233edc8954dbe2e6c43940229633b41388143687d55108aadf1483ee8` | anders |
+| `STDF.bin` (Boot-Abbild) | 10.092.544 | `26f3cd34b2369c1facfa61289d4d4fe5b5b9242f9ad173824caf2f5b644f9954` | gleiche Größe, anderer Inhalt |
+| `procman_core.cfg` (in `STDF.bin`) | 6.459 | `15129f8eba8858593f549437d0a9d6e43e8762d8fdf1dd01a0958f0b342204a9` | anders |
+
+### Die 18 festen Adressen in `K0642D`
+
+`tools/verify-static-bindings.cjs` mit der `P0879D`-Zielbeschreibung gegen `K0642D`: **10 von 18 bestanden, 8 Fehler.** Die Spalte
+`K0642D` zeigt den Wert, der in `K0642D` an derselben Stelle gefunden wurde (Symbol bzw. gleicher Tabellenplatz).
+
+| Prüfung | `P0879D` | `K0642D` | Ergebnis |
+|---|---|---|---|
+| `ipod_module` | `0x302c0` | `0x2616c` | verschoben, Symbol vorhanden |
+| `packet_addparam_blob` | `0x226c4` | `0x1d024` | verschoben, Symbol vorhanden |
+| `ident_info_funcs` | `0xb2720` | `0xa7cf0` | verschoben, Symbol vorhanden |
+| `iap2_ctrl_msg_table` | `0xb5ae8` | `0xab070` | verschoben, Symbol vorhanden |
+| GPS-Platz (Wort 0 = `0x16`) | `0xb27d0` → `0xe1a0` | `0xa7da0` → `0xa188` | vorhanden, gleicher Platz in der Tabelle (+`0xb0`) |
+| Nachrichtengruppe `0x52` unbelegt | 12 Nullbytes | 12 Nullbytes | **frei** wie in `P0879D` |
+| `iap2_raw_msg_send` (`libiap2client`) | `0x16e8` | `0x131c` | verschoben, Symbol vorhanden |
+| `libAirPlay`: 8 Funktionsanfänge und Schlüsselableitung | – | – | **9 von 9 bestanden** (Bibliothek bytegleich) |
+| `NavigationServer`-Funktion (Anfang `f04f2de9ecd04de2…`) | `0x22b350` | nicht gefunden | 1 Kandidat mit anderer Stapelgröße (Dateioffset `0x1bbbfc`), **nicht bestätigt** |
+| Pfad `/dev/transport_server/spawn/isoTX` | vorhanden | vorhanden | gleich |
+
+Belegte Gruppen der iAP2-Steuertabelle: `P0879D` `0x10, 0x1d, 0x41, 0x4c, 0x4e, 0x50, 0x57`; `K0642D` `0x1d, 0x41, 0x4c, 0x4e, 0x50`.
+
+### Startdateien
+
+| Datei | `K0642D` gegenüber `P0879D` | Folge für den Paketbau |
+|---|---|---|
+| `procman_core.cfg` | Zeilen für `NavigationServer` und `CarPlay` **gleich**; Zeile für `MediaHandler` lautet `… -p12 -c0 -c1 -c2 -a"-c../cfg/MHConfig.cfg"` statt `… -p12 -c0         -a"…"`; weitere Dienste ebenfalls mit `-c0 -c1 -c2`, `DebugManager` statt `TraceServer` | `patchProcman` erkennt die `MediaHandler`-Zeile nicht und bricht ab; eigene `K0642D`-Variante nötig |
+| `runHMI.sh` | genau eine Basiszeile `BOOTCLASSPATH="/ifs1/delphi.jxe:/ifs1/MIBHMI.jxe:…"`, Testschnittstelle `H28.28.197` statt `H29.319.115` | `patchHmi` passt vom Aufbau her; CRC-neutrale Fassung muss neu gerechnet werden |
+| `bundles.properties` | `Bundle.Startup.Lateload = 61,62,75,70,71` wie in `P0879D`, Platz 98 frei | `patchBundles` passt vom Aufbau her |
+
+### Was das für eine Portierung heißt
+
+| Teil | Bewertung | Begründung |
+|---|---|---|
+| Karte im Kombi (AirPlay-Stream 111) | **gut übertragbar** | `libAirPlay.so` und `libAirPlaySupport.so` bytegleich: alle Hook-Adressen und Funktionsanfänge gelten. Das Programm `CarPlay` ist anders, wird aber nur über `libAirPlay.so` geprüft. |
+| Routenführung (iAP2 `0x52xx`) | **übertragbar mit neuen Adressen** | Alle Symbole und Tabellen sind vorhanden, Gruppe `0x52` ist frei; die Adressen ändern sich (Tabelle oben). `bin/CarPlay` enthält wie `P0879D` `/dev/ipod0` und `iap2_connect`. |
+| Video in den Kombi (`NavigationServer`, `isoTX`) | **offen** | Transportpfad vorhanden; die dokumentierte Hook-Funktion ist in `K0642D` nicht eindeutig gefunden. Laut Quelltext arbeitet der Video-Hook über abgefangene Systemaufrufe; das muss für `K0642D` bestätigt werden. |
+| HMI-Bündel (`ASLNavBAPAPI`, `ClusterServices`) | **offen** | Die Klassen liegen in `/ifs1/MIBHMI.jxe` im Boot-Dateisystem, nicht in `EXTBIN_APPS`; in beiden Paketen nicht im Klartext gefunden (vermutlich komprimiert). Ob `K0642D` dieselben NavBAP-Methoden hat, ist ungeprüft. |
+| Installer und Paketbau | **Anpassung nötig** | Neue Zielbeschreibung, `procman_core.cfg`-Patcher, CRC-neutrale Startdateien, `analyze-firmware.cjs` muss GNU-Langnamen (`L`) lesen. |
 
 ## Bekannte Auffälligkeit
 
@@ -158,30 +235,107 @@ On the unit the installer checks the four files it changes (`iap2.cfg`, `runHMI.
 
 ## Differences from the North American original firmware
 
-The comparison used the target description of the original (`MST2_US_VW_P0867D`, from the git history):
+The comparison used the target description of the original (`MST2_US_VW_P0867D`, from the git history). The `K0642D` columns come from the
+comparison in the section [Older EU train `MST2_EU_VW_K0642D`](#k0642d-en):
 
-| File | Bytes (original, US) | Bytes (EU) | Result |
-|---|---:|---:|---|
-| `lib/ipod-drvr-iap2.so` | 783.734 | 783.734 | identisch / identical |
-| `lib/libiap2client.so` | 22.960 | 22.960 | identisch / identical |
-| `lib/libAirPlay.so` | 160.384 | 160.384 | identisch / identical |
-| `lib/libAirPlaySupport.so` | 671.036 | 671.036 | identisch / identical |
-| `jar/dsiifc.jar` | 1.184.373 | 1.184.373 | identisch / identical |
-| `cfg/iap2.cfg` | 6.886 | 6.886 | gleiche Größe, anderer Inhalt / same size, different content |
-| `usr/bin/mm-ipod` | 51.796 | 51.796 | identisch / identical |
-| `bin/MediaHandler` | 471.863 | 471.863 | gleiche Größe, anderer Inhalt / same size, different content |
-| `hmi/HMI/runHMI.sh` | 12.225 | 12.222 | andere Größe / different size |
-| `hmi/HMI/config/bundles.properties` | 9.416 | 9.569 | andere Größe / different size |
-| `bin/CarPlay` | 644.087 | 644.087 | gleiche Größe, anderer Inhalt / same size, different content |
-| `bin/ClusterServices` | 694.751 | 694.751 | gleiche Größe, anderer Inhalt / same size, different content |
-| `bin/NavigationServer` | 4.909.124 | 4.902.196 | andere Größe / different size |
-| `bin/Most` | 1.346.199 | 1.346.199 | gleiche Größe, anderer Inhalt / same size, different content |
-| `STDF.bin` (Boot-Abbild / boot image) | 10.092.544 | 10.092.544 | gleiche Größe, anderer Inhalt / same size, different content |
-| `procman_core.cfg` (in `STDF.bin`) | 6.408 | 6.444 | andere Größe / different size |
+| File | Bytes (US `P0867D`) | Bytes (EU `P0879D`) | US ↔ `P0879D` | Bytes (EU `K0642D`) | `K0642D` ↔ `P0879D` |
+|---|---:|---:|---|---:|---|
+| `lib/ipod-drvr-iap2.so` | 783.734 | 783.734 | identisch / identical | 731.311 | andere Größe / different size |
+| `lib/libiap2client.so` | 22.960 | 22.960 | identisch / identical | 18.605 | andere Größe / different size |
+| `lib/libAirPlay.so` | 160.384 | 160.384 | identisch / identical | 160.384 | identisch / identical |
+| `lib/libAirPlaySupport.so` | 671.036 | 671.036 | identisch / identical | 671.036 | identisch / identical |
+| `jar/dsiifc.jar` | 1.184.373 | 1.184.373 | identisch / identical | 1.147.576 | andere Größe / different size |
+| `cfg/iap2.cfg` | 6.886 | 6.886 | gleiche Größe, anderer Inhalt / same size, different content | 5.673 | andere Größe / different size |
+| `usr/bin/mm-ipod` | 51.796 | 51.796 | identisch / identical | 40.269 | andere Größe / different size |
+| `bin/MediaHandler` | 471.863 | 471.863 | gleiche Größe, anderer Inhalt / same size, different content | 443.319 | andere Größe / different size |
+| `hmi/HMI/runHMI.sh` | 12.225 | 12.222 | andere Größe / different size | 12.628 | andere Größe / different size |
+| `hmi/HMI/config/bundles.properties` | 9.416 | 9.569 | andere Größe / different size | 8.988 | andere Größe / different size |
+| `bin/CarPlay` | 644.087 | 644.087 | gleiche Größe, anderer Inhalt / same size, different content | 579.123 | andere Größe / different size |
+| `bin/ClusterServices` | 694.751 | 694.751 | gleiche Größe, anderer Inhalt / same size, different content | 690.043 | andere Größe / different size |
+| `bin/NavigationServer` | 4.909.124 | 4.902.196 | andere Größe / different size | 4.652.272 | andere Größe / different size |
+| `bin/Most` | 1.346.199 | 1.346.199 | gleiche Größe, anderer Inhalt / same size, different content | 1.410.911 | andere Größe / different size |
+| `STDF.bin` (Boot-Abbild / boot image) | 10.092.544 | 10.092.544 | gleiche Größe, anderer Inhalt / same size, different content | 10.092.544 | gleiche Größe, anderer Inhalt / same size, different content |
+| `procman_core.cfg` (in `STDF.bin`) | 6.408 | 6.444 | andere Größe / different size | 6.459 | andere Größe / different size |
 
 Consequences: the hook addresses for the iAP2 driver and AirPlay apply unchanged (byte-identical libraries). The hook
 function prologue in `NavigationServer` sits at a different address (`0x22cb78` in the original, `0x22b350` here); according to the source it is only documented, the video hook works through
 intercepted system calls. `runHMI.sh`, `bundles.properties`, `iap2.cfg` and `procman_core.cfg` are EU states of their own, hence the installer's own check.
+
+<a id="k0642d-en"></a>
+
+## Older EU train `MST2_EU_VW_K0642D` (MU 0764): comparison with `P0879D`
+
+> **Assessment only, not supported yet.** This fork checks whether the project can be carried over to the older train
+> `MST2_EU_VW_K0642D` (MU `0764`, variant `STD2Nav_EU_VW`, e.g. Tiguan II from 2016 with AID 1). The installer still refuses `K0642D`;
+> there is no target description or package for it yet.
+
+**Source:** update package `MST2_EU_VW_K0642D_MU0764`, variant `STD2Nav_EU_VW`; compared with `MST2_EU_VW_P0879D_MU0879`. The `P0879D`
+package was checked against the target description first (`EXTBIN_APPS.bin` with the expected SHA-256, `verify-target` 14/14,
+`verify-static-bindings` 18/18). Read only, nothing executed.
+
+`tools/analyze-firmware.cjs` cannot read the `K0642D` archive (`Unsupported TAR entry type: L`: GNU long-name entries); for this
+comparison it was unpacked with `tar` into a folder of its own (4257 entries against 2355 for `P0879D`).
+
+### Fingerprints `K0642D`
+
+`EXTBIN_APPS.bin` (SHA-256): `35a470f73cc25ea234fa6a4393253705c4ffe2d88d91fd5a611ac26cef80014b`
+
+| File | Bytes | SHA-256 | against `P0879D` |
+|---|---:|---|---|
+| `lib/ipod-drvr-iap2.so` | 731.311 | `61bd892e2eb2aac9adc1835ccd0ba367b848285cbf9422ce57fe522beef47707` | different |
+| `lib/libiap2client.so` | 18.605 | `1ed671adc47528802ff1425b3ecf91e39c15f9b54097b7939a90554283c1b487` | different |
+| `lib/libAirPlay.so` | 160.384 | `ff1f00e43394c451c8578e4f7e237d0a58ebe9916a8d7b3e25e6132ff8392791` | **identical** |
+| `lib/libAirPlaySupport.so` | 671.036 | `464877138ba69efe1e4c0818bcdf508717a8c07d5b8d022abad2d094f0acea82` | **identical** |
+| `jar/dsiifc.jar` | 1.147.576 | `33e6bf869d411f6c6ab2dec48d00279753ae81cbdbe83d60aabe8e291ba4149d` | different |
+| `cfg/iap2.cfg` | 5.673 | `2edb2e43697b9116610d7af0aa4b45441c6960f0d2fe153a12d091410bb25c25` | different |
+| `usr/bin/mm-ipod` | 40.269 | `a74603be0b685e65dc126d802566a8a4e057791bf51ada2b38940a13966fe05f` | different |
+| `bin/MediaHandler` | 443.319 | `90f6260593c349d548087e6147d17e50e057992836e926d1f2ff8299473d244a` | different |
+| `hmi/HMI/runHMI.sh` | 12.628 | `5475556d71be9e1ce687dc0e88bad8b0dec27ae1b87ac897c9f29c5d9dc8f78f` | different |
+| `hmi/HMI/config/bundles.properties` | 8.988 | `905abe4e54fba68996e0782a843ca17330814ed704851f9db9d7a6b009bf8df0` | different |
+| `bin/CarPlay` | 579.123 | `8877532611b17a947a8e9a359614ee28e6e5113853f09bc10a5e53d12b64b99b` | different |
+| `bin/ClusterServices` | 690.043 | `8d31684da7c2949fa9cfa4da523145bc56351eae613f32e178590a84041dd415` | different |
+| `bin/NavigationServer` | 4.652.272 | `fe4636c305e834a8a74fd84680ef62fe2ee7b9664d03bb972d67857f8121d833` | different |
+| `bin/Most` | 1.410.911 | `bfc1340233edc8954dbe2e6c43940229633b41388143687d55108aadf1483ee8` | different |
+| `STDF.bin` (boot image) | 10.092.544 | `26f3cd34b2369c1facfa61289d4d4fe5b5b9242f9ad173824caf2f5b644f9954` | same size, different content |
+| `procman_core.cfg` (in `STDF.bin`) | 6.459 | `15129f8eba8858593f549437d0a9d6e43e8762d8fdf1dd01a0958f0b342204a9` | different |
+
+### The 18 fixed addresses in `K0642D`
+
+`tools/verify-static-bindings.cjs` with the `P0879D` target description against `K0642D`: **10 of 18 passed, 8 failures.** The
+`K0642D` column shows the value found in `K0642D` at the same place (symbol or same table slot).
+
+| Check | `P0879D` | `K0642D` | Result |
+|---|---|---|---|
+| `ipod_module` | `0x302c0` | `0x2616c` | moved, symbol present |
+| `packet_addparam_blob` | `0x226c4` | `0x1d024` | moved, symbol present |
+| `ident_info_funcs` | `0xb2720` | `0xa7cf0` | moved, symbol present |
+| `iap2_ctrl_msg_table` | `0xb5ae8` | `0xab070` | moved, symbol present |
+| GPS slot (word 0 = `0x16`) | `0xb27d0` → `0xe1a0` | `0xa7da0` → `0xa188` | present, same slot in the table (+`0xb0`) |
+| Message group `0x52` unused | 12 zero bytes | 12 zero bytes | **free**, as in `P0879D` |
+| `iap2_raw_msg_send` (`libiap2client`) | `0x16e8` | `0x131c` | moved, symbol present |
+| `libAirPlay`: 8 prologues and key derivation | – | – | **9 of 9 passed** (library byte-identical) |
+| `NavigationServer` function (prologue `f04f2de9ecd04de2…`) | `0x22b350` | not found | 1 candidate with a different stack size (file offset `0x1bbbfc`), **not confirmed** |
+| Path `/dev/transport_server/spawn/isoTX` | present | present | same |
+
+Used groups of the iAP2 control table: `P0879D` `0x10, 0x1d, 0x41, 0x4c, 0x4e, 0x50, 0x57`; `K0642D` `0x1d, 0x41, 0x4c, 0x4e, 0x50`.
+
+### Start files
+
+| File | `K0642D` against `P0879D` | Consequence for the package build |
+|---|---|---|
+| `procman_core.cfg` | lines for `NavigationServer` and `CarPlay` **identical**; the `MediaHandler` line reads `… -p12 -c0 -c1 -c2 -a"-c../cfg/MHConfig.cfg"` instead of `… -p12 -c0         -a"…"`; other services also carry `-c0 -c1 -c2`, `DebugManager` instead of `TraceServer` | `patchProcman` does not recognise the `MediaHandler` line and stops; a `K0642D` variant is needed |
+| `runHMI.sh` | exactly one base line `BOOTCLASSPATH="/ifs1/delphi.jxe:/ifs1/MIBHMI.jxe:…"`, test interface `H28.28.197` instead of `H29.319.115` | `patchHmi` fits structurally; the CRC-neutral version must be recomputed |
+| `bundles.properties` | `Bundle.Startup.Lateload = 61,62,75,70,71` as in `P0879D`, slot 98 free | `patchBundles` fits structurally |
+
+### What this means for a port
+
+| Part | Assessment | Reason |
+|---|---|---|
+| Map in the cluster (AirPlay stream 111) | **carries over well** | `libAirPlay.so` and `libAirPlaySupport.so` byte-identical: all hook addresses and prologues apply. The `CarPlay` program differs but is only checked through `libAirPlay.so`. |
+| Route guidance (iAP2 `0x52xx`) | **carries over with new addresses** | All symbols and tables are present, group `0x52` is free; the addresses change (table above). Like `P0879D`, `bin/CarPlay` contains `/dev/ipod0` and `iap2_connect`. |
+| Video into the cluster (`NavigationServer`, `isoTX`) | **open** | Transport path present; the documented hook function is not found unambiguously in `K0642D`. According to the source the video hook works through intercepted system calls; this must be confirmed for `K0642D`. |
+| HMI bundle (`ASLNavBAPAPI`, `ClusterServices`) | **open** | The classes live in `/ifs1/MIBHMI.jxe` in the boot file system, not in `EXTBIN_APPS`; not found as plain text in either package (probably compressed). Whether `K0642D` has the same NavBAP methods is unchecked. |
+| Installer and package build | **changes needed** | New target description, `procman_core.cfg` patcher, CRC-neutral start files, `analyze-firmware.cjs` must read GNU long names (`L`). |
 
 ## Known oddity
 
