@@ -9,3 +9,7 @@ firmware/
 *.log
 .DS_Store
 
+
+# Aus der Firmware abgeleitet, lokal erzeugt - niemals committen / firmware-derived, generated locally - never commit
+hmi/stubs-k0642d/
+*.so
